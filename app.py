@@ -75,10 +75,15 @@ def show_result(turn: Turn, key: str) -> None:
         st.code(query.arguments["sql"], language="sql", wrap_lines=True)
 
 
+def show_question(question: str) -> None:
+    """Show what the user asked."""
+    with st.chat_message("user"):
+        st.markdown(safe_markdown(question))
+
+
 def show_turn(turn: Turn, error: str | None, key: str) -> None:
     """Show one question and its answer or error."""
-    with st.chat_message("user"):
-        st.markdown(safe_markdown(turn.question))
+    show_question(turn.question)
     with st.chat_message("assistant"):
         if error:
             st.error(ERRORS[error])
@@ -139,15 +144,22 @@ st.title("שאלות למערכת ה-ERP")
 st.markdown("שאלו שאלה עסקית בעברית. התשובה מגיעה ממסד הנתונים, עם השאילתה שהורצה.")
 
 question = st.chat_input("לדוגמה: כמה הזמנות היו בשנת 2022?", max_chars=MAX_QUESTION_CHARS)
+examples = st.empty()
 if not st.session_state.turns:
-    st.caption("שאלות לדוגמה")
-    for index, example in enumerate(EXAMPLES):
-        if st.button(example, key=f"example-{index}", width="stretch") and not question:
-            question = example
+    with examples.container():
+        st.caption("שאלות לדוגמה")
+        for index, example in enumerate(EXAMPLES):
+            if st.button(example, key=f"example-{index}", width="stretch") and not question:
+                question = example
 
 for index, (past_turn, past_error) in enumerate(st.session_state.turns):
     show_turn(past_turn, past_error, str(index))
 
 if question and question.strip():
-    st.session_state.turns.append(answer(question.strip(), chosen))
+    question = question.strip()
+    examples.empty()  # the examples are only for an empty conversation
+    show_question(question)  # before the agent starts, so the user sees what is being answered
+    with st.chat_message("assistant"):
+        finished = answer(question, chosen)
+    st.session_state.turns.append(finished)
     st.rerun()
