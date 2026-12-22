@@ -3,6 +3,7 @@
 import json
 
 import pytest
+import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 from erp_agent import config
@@ -50,6 +51,27 @@ def test_example_button_gives_summary_table_sql_steps_and_csv(app):
     assert len(app.get("download_button")) == 1
     next(b for b in app.button if b.label == "שיחה חדשה").click().run()
     assert len(app.chat_message) == 0
+
+
+@pytest.mark.parametrize("from_example", [True, False])
+def test_question_is_on_screen_while_the_agent_works(app, monkeypatch, from_example):
+    # st.stop() freezes the page at the moment the agent starts working.
+    monkeypatch.setattr("erp_agent.agent.run_agent", lambda *_: st.stop())
+    if from_example:
+        next(b for b in app.button if b.label == EXAMPLES[0]).click().run()
+    else:
+        app.chat_input[0].set_value(EXAMPLES[0]).run()
+    assert [message.name for message in app.chat_message] == ["user", "assistant"]
+    assert app.chat_message[0].markdown[0].value == EXAMPLES[0]
+    assert len(app.status) == 1
+    assert not {button.label for button in app.button} & set(EXAMPLES)
+
+
+def test_question_appears_once_after_the_answer(app):
+    for count in (1, 2):
+        app.chat_input[0].set_value("מה הרווח?").run()
+        assert page_text(app).count("מה הרווח?") == count
+        assert len(app.chat_message) == 2 * count
 
 
 def test_no_data_shows_no_table(app):
