@@ -1,0 +1,11 @@
+[client]
+# Users never see a traceback (guidelines p.5, requirement 7)
+showErrorDetails = "none"
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "light"
+primaryColor = "#1f6feb"

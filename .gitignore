@@ -1,0 +1,13 @@
+# Secrets: never committed (guidelines p.3 and p.5)
+.env
+.streamlit/secrets.toml
+
+# The database is re-created by data/download.py
+data/*.db
+data/*.part
+
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.idea/
