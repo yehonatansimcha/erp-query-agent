@@ -1,0 +1,153 @@
+"""Streamlit chat for the ERP agent.  Run:  streamlit run app.py"""
+
+import logging
+import os
+
+import streamlit as st
+
+from data.download import ensure_database
+from erp_agent.agent import MAX_QUESTION_CHARS, Turn, run_agent
+from erp_agent.config import load_models
+from erp_agent.db import Database
+from erp_agent.llm import ChatModel, ProviderError
+from erp_agent.ui import (
+    ERRORS,
+    EXAMPLES,
+    RTL_CSS,
+    TABLE_LABELS,
+    TOOL_LABELS,
+    bar_chart,
+    safe_markdown,
+    to_csv,
+    to_frame,
+)
+
+log = logging.getLogger("erp_agent")
+
+
+@st.cache_resource(show_spinner="מכין את מסד הנתונים. בפעם הראשונה זה לוקח כמה שניות.")
+def get_database() -> Database:
+    """Download the database once per server and share it between users."""
+    return Database(ensure_database())
+
+
+def copy_secrets_to_env() -> None:
+    """Make Streamlit Cloud secrets available the same way as a local .env."""
+    try:
+        for name, value in st.secrets.items():
+            if isinstance(value, str):
+                os.environ.setdefault(name, value)
+    except FileNotFoundError:
+        pass  # local run: the keys come from .env
+
+
+def show_steps(turn: Turn) -> None:
+    """Show which tools ran, with which arguments, and what they returned."""
+    if not turn.steps:
+        return
+    with st.expander(f"הצעדים של הסוכן ({len(turn.steps)})"):
+        for number, step in enumerate(turn.steps, start=1):
+            failed = " · שגיאה" if "error" in step.result else ""
+            st.markdown(f"**{number}. {TOOL_LABELS.get(step.tool, 'כלי לא מוכר')}**{failed}")
+            st.caption("ארגומנטים")
+            st.json({"tool": step.tool, "arguments": step.arguments}, expanded=True)
+            st.caption("מה הכלי החזיר")
+            st.json(step.result, expanded="error" in step.result)
+
+
+def show_result(turn: Turn, key: str) -> None:
+    """Show the table, chart, CSV button and SQL of the query behind the answer."""
+    query = turn.final_query
+    if turn.status != "ANSWER" or query is None:
+        return
+    result = query.result
+    if result["rows"]:
+        st.dataframe(to_frame(result), hide_index=True, width="stretch")
+        if result["truncated"]:
+            st.caption(f"מוצגות {result['row_count']} השורות הראשונות. יש במסד שורות נוספות.")
+        chart = bar_chart(result)
+        if chart is not None:
+            st.altair_chart(chart, width="stretch")
+        st.download_button(
+            "הורדה כ-CSV", to_csv(result), "result.csv", "text/csv", key=f"csv-{key}"
+        )
+    with st.expander("SQL שהורץ"):
+        st.code(query.arguments["sql"], language="sql", wrap_lines=True)
+
+
+def show_turn(turn: Turn, error: str | None, key: str) -> None:
+    """Show one question and its answer or error."""
+    with st.chat_message("user"):
+        st.markdown(safe_markdown(turn.question))
+    with st.chat_message("assistant"):
+        if error:
+            st.error(ERRORS[error])
+        else:
+            st.markdown(safe_markdown(turn.answer))
+            if turn.ungrounded:
+                numbers = safe_markdown(", ".join(turn.ungrounded))
+                st.warning(f"המספרים האלה לא נמצאו בתוצאות מהמסד, אל תסתמכו עליהם: {numbers}")
+            show_result(turn, key)
+        show_steps(turn)
+
+
+def answer(question: str, model_id: str) -> tuple[Turn, str | None]:
+    """Run the agent and turn every failure into a message key from ERRORS."""
+    steps = []
+    with st.status("הסוכן עובד על השאלה…", expanded=False) as status:
+
+        def on_step(step) -> None:
+            steps.append(step)
+            status.update(label=f"צעד {len(steps)}: {TOOL_LABELS.get(step.tool, 'כלי לא מוכר')}")
+
+        def on_wait(seconds: float) -> None:
+            status.update(label=f"ממתין לספק המודל, עד {max(1, round(seconds))} שניות…")
+
+        history = [turn for turn, error in st.session_state.turns if not error]
+        try:
+            model = ChatModel(models[model_id], on_wait=on_wait)
+            turn = run_agent(question, model, get_database(), history, model_id, on_step)
+            return turn, "step_limit" if turn.status == "STEP_LIMIT" else None
+        except ProviderError as exc:
+            log.warning("Provider error: %s", exc.kind)
+            return Turn(question, model_id, steps=steps), exc.kind
+        except Exception:  # the user sees a clear message; the details go to the server log
+            log.exception("Unexpected error")
+            return Turn(question, model_id, steps=steps), "unexpected"
+
+
+st.set_page_config(page_title="שאלות למערכת ה-ERP", page_icon="📊", layout="centered")
+st.markdown(RTL_CSS, unsafe_allow_html=True)
+copy_secrets_to_env()
+models = load_models()
+st.session_state.setdefault("turns", [])
+
+with st.sidebar:
+    if st.button("שיחה חדשה", type="primary", width="stretch"):
+        st.session_state.turns = []
+    chosen = st.selectbox("מודל", list(models), format_func=lambda key: models[key].label)
+    st.subheader("הטבלאות במסד")
+    try:
+        for table in get_database().table_names():
+            st.markdown(f"**{TABLE_LABELS.get(table, table)}**  \n`{table}`")
+    except Exception:
+        log.exception("Database is not available")
+        st.error("מסד הנתונים לא זמין כרגע. רעננו את העמוד בעוד רגע.")
+        st.stop()
+
+st.title("שאלות למערכת ה-ERP")
+st.markdown("שאלו שאלה עסקית בעברית. התשובה מגיעה ממסד הנתונים, עם השאילתה שהורצה.")
+
+question = st.chat_input("לדוגמה: כמה הזמנות היו בשנת 2022?", max_chars=MAX_QUESTION_CHARS)
+if not st.session_state.turns:
+    st.caption("שאלות לדוגמה")
+    for index, example in enumerate(EXAMPLES):
+        if st.button(example, key=f"example-{index}", width="stretch") and not question:
+            question = example
+
+for index, (past_turn, past_error) in enumerate(st.session_state.turns):
+    show_turn(past_turn, past_error, str(index))
+
+if question and question.strip():
+    st.session_state.turns.append(answer(question.strip(), chosen))
+    st.rerun()
