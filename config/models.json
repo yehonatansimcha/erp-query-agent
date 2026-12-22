@@ -1,0 +1,50 @@
+{
+  "_note": "PROVISIONAL candidates, not a final choice. No model was run yet. Limits are the free tier; see checked_on and source_url. tokens_per_day/minute: null = not known.",
+  "default": "groq-gpt-oss-120b",
+  "providers": {
+    "groq": {
+      "base_url": "https://api.groq.com/openai/v1",
+      "api_key_env": "GROQ_API_KEY"
+    },
+    "gemini": {
+      "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
+      "api_key_env": "GEMINI_API_KEY"
+    },
+    "openrouter": {
+      "base_url": "https://openrouter.ai/api/v1",
+      "api_key_env": "OPENROUTER_API_KEY"
+    },
+    "nvidia": {
+      "base_url": "https://integrate.api.nvidia.com/v1",
+      "api_key_env": "NVIDIA_API_KEY"
+    }
+  },
+  "models": [
+    {
+      "id": "groq-gpt-oss-120b",
+      "label": "GPT-OSS 120B (Groq)",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "requests_per_minute": 10,
+      "requests_per_day": 100,
+      "tokens_per_minute": 8000,
+      "tokens_per_day": 200000,
+      "checked_on": "2026-12-21",
+      "source_url": "https://console.groq.com/docs/rate-limits",
+      "source_note": "official"
+    },
+    {
+      "id": "gemini-flash-lite",
+      "label": "Gemini 3.5 Flash-Lite (Google)",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "requests_per_minute": 15,
+      "requests_per_day": 500,
+      "tokens_per_minute": null,
+      "tokens_per_day": null,
+      "checked_on": "2026-10-21",
+      "source_url": "https://imisofts.com/blog/gemini-api-free-tier-limits/",
+      "source_note": "THIRD PARTY, not official. Verify in https://aistudio.google.com/rate-limit"
+    }
+  ]
+}
