@@ -3,8 +3,8 @@
 import json
 import re
 
-_DATE = re.compile(r"\b(\d{1,4})[-/.](\d{1,2})[-/.](\d{1,4})\b")
-_NUMBER = re.compile(r"(?<![A-Za-z\d.])\d+(?:,\d{3})*(?:\.\d+)?(?![A-Za-z\d])")
+DATE = re.compile(r"\b(\d{1,4})[-/.](\d{1,2})[-/.](\d{1,4})\b")
+NUMBER = re.compile(r"(?<![A-Za-z\d.])\d+(?:,\d{3})*(?:\.\d+)?(?![A-Za-z\d])")
 _LIST_MARKER = re.compile(r"^\s*\d{1,2}[.)]\s", re.M)
 
 
@@ -12,10 +12,10 @@ def numbers_in(text: str) -> list[str]:
     """Return the numbers in a text without thousands separators. Dates give their parts."""
     text = _LIST_MARKER.sub(" ", text)
     found: list[str] = []
-    for match in _DATE.finditer(text):
+    for match in DATE.finditer(text):
         found.extend(str(int(part)) for part in match.groups())
-    rest = _DATE.sub(" ", text)
-    found.extend(number.replace(",", "") for number in _NUMBER.findall(rest))
+    rest = DATE.sub(" ", text)
+    found.extend(number.replace(",", "") for number in NUMBER.findall(rest))
     return found
 
 

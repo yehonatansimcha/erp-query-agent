@@ -7,6 +7,8 @@ import re
 import altair as alt
 import pandas as pd
 
+from erp_agent.grounding import DATE, NUMBER, matches
+
 EXAMPLES = [
     "כמה הזמנות שלח כל משלח?",
     "איזו קטגוריית מוצרים מכרה הכי הרבה?",
@@ -89,6 +91,42 @@ def to_frame(result: dict) -> pd.DataFrame:
     return pd.DataFrame(result["rows"], columns=names)
 
 
+def number_formats(result: dict) -> dict[str, str]:
+    """Return a format with thousands separators for every column that holds amounts or counts."""
+    frame = to_frame(result)
+    formats = {}
+    for column in _measures(frame):
+        values = frame[column].dropna()
+        # Show the same number of decimals in the whole column, and at most 4.
+        decimals = max((len(f"{v:.4f}".rstrip("0").partition(".")[2]) for v in values), default=0)
+        formats[column] = f"%,.{decimals}f"
+    return formats
+
+
+def add_commas(text: str, results: list[dict]) -> str:
+    """Add thousands separators to the amounts and counts in a reply, for display only.
+
+    A whole number can also be a year or an ID, so it changes only if it is a value of an
+    amount or count column in the query results.
+    """
+    amounts: set[float] = set()
+    for result in results:
+        frame = to_frame(result)
+        for column in _measures(frame):
+            amounts.update(frame[column].dropna())
+
+    def separate(match: re.Match) -> str:
+        number = match.group()
+        whole, dot, decimals = number.partition(".")
+        if DATE.fullmatch(number) or not whole.isdigit() or whole.startswith("0"):
+            return number
+        if not dot and (_is_year(int(whole)) or not any(matches(number, v) for v in amounts)):
+            return number
+        return f"{int(whole):,}{dot}{decimals}"
+
+    return re.sub(f"{DATE.pattern}|{NUMBER.pattern}", separate, text)
+
+
 def to_csv(result: dict) -> bytes:
     """Return the result as CSV that Excel opens correctly in Hebrew."""
     buffer = io.StringIO()
@@ -132,7 +170,24 @@ def bar_chart(result: dict) -> alt.Chart | None:
     )
 
 
+def _measures(frame: pd.DataFrame) -> list[str]:
+    """Return the columns that hold amounts or counts, and not IDs or years."""
+    return [
+        column
+        for column in frame
+        if pd.api.types.is_numeric_dtype(frame[column])
+        and not _ID.search(column)
+        and not frame[column].dropna().map(_is_year).all()
+    ]
+
+
+def _is_year(value: float) -> bool:
+    return value == int(value) and 1900 <= value <= 2100
+
+
+_ENTITY = "(לקוח|מוצר|הזמנה|עובד|ספק|קטגוריה|משלח)"
+_ID = re.compile(rf"id$|\bid\b|מזהה|\bה?קוד\b|(מספר|מס') ה?{_ENTITY}\b|^ה?{_ENTITY}$", re.I)
+
+
 def _is_id(column: str) -> bool:
-    return bool(
-        re.search(r"id$|מזהה|מספר (לקוח|מוצר|הזמנה|עובד|ספק|קטגוריה)|קוד|שנה|חודש", column, re.I)
-    )
+    return bool(_ID.search(column) or re.search("שנה|חודש", column))

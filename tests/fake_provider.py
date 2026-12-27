@@ -13,7 +13,17 @@ SHIPPERS = (
     'SELECT s.CompanyName AS "משלח", COUNT(*) AS "מספר הזמנות" FROM Orders o '
     "JOIN Shippers s ON s.ShipperID = o.ShipVia GROUP BY s.ShipperID ORDER BY 2 DESC"
 )
+REVENUE = (
+    'SELECT ROUND(SUM(d.UnitPrice * d.Quantity * (1 - d.Discount)), 2) AS "הכנסות" '
+    'FROM "Order Details" d JOIN Orders o ON o.OrderID = d.OrderID '
+    "WHERE o.OrderDate >= '2022-01-01' AND o.OrderDate < '2023-01-01'"
+)
 SCRIPTS = {
+    "2022": solve(
+        REVENUE,
+        ["Orders", "Order Details"],
+        "[[ANSWER]]\nההכנסות בשנת 2022 היו 39742066.18.",
+    ),
     "משלח": solve(
         SHIPPERS,
         ["Orders", "Shippers"],
