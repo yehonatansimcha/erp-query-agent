@@ -16,7 +16,9 @@ from erp_agent.ui import (
     RTL_CSS,
     TABLE_LABELS,
     TOOL_LABELS,
+    add_commas,
     bar_chart,
+    number_formats,
     safe_markdown,
     to_csv,
     to_frame,
@@ -62,7 +64,11 @@ def show_result(turn: Turn, key: str) -> None:
         return
     result = query.result
     if result["rows"]:
-        st.dataframe(to_frame(result), hide_index=True, width="stretch")
+        columns = {
+            name: st.column_config.NumberColumn(format=text)
+            for name, text in number_formats(result).items()
+        }
+        st.dataframe(to_frame(result), hide_index=True, width="stretch", column_config=columns)
         if result["truncated"]:
             st.caption(f"מוצגות {result['row_count']} השורות הראשונות. יש במסד שורות נוספות.")
         chart = bar_chart(result)
@@ -88,9 +94,10 @@ def show_turn(turn: Turn, error: str | None, key: str) -> None:
         if error:
             st.error(ERRORS[error])
         else:
-            st.markdown(safe_markdown(turn.answer))
+            results = [s.result for s in turn.steps if "rows" in s.result]
+            st.markdown(safe_markdown(add_commas(turn.answer, results)))
             if turn.ungrounded:
-                numbers = safe_markdown(", ".join(turn.ungrounded))
+                numbers = safe_markdown(add_commas(", ".join(turn.ungrounded), results))
                 st.warning(f"המספרים האלה לא נמצאו בתוצאות מהמסד, אל תסתמכו עליהם: {numbers}")
             show_result(turn, key)
         show_steps(turn)
