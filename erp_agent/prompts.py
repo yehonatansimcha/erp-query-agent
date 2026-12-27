@@ -27,6 +27,10 @@ Query rules
 - "Today" is the latest OrderDate in the database, not the real date. "Last year" is the calendar
   year of that date. "Last quarter" is the last full calendar quarter before that date.
 - If a name is not found, search for a similar one with LIKE on part of the name.
+- Before writing SQL, work out which inputs the asked measure needs and find a column for each one.
+  If an input has no column, reply [[NO_DATA]] and name it. Never use a different measure instead.
+- Never present one measure under the name of another, in the reply or in a column name.
+- After [[NO_DATA]] you may suggest, in words, a related measure that the database does have.
 
 Reply format
 The first line is exactly one tag:
