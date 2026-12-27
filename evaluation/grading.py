@@ -26,7 +26,7 @@ def is_correct(question: Question, turn: Turn, database: Database) -> tuple[bool
     if turn.final_query is None:
         return False, "no query succeeded"
     if not question.sql:
-        return True, ""
+        raise ValueError(f"{question.id} accepts ANSWER but has no reference query")
     shown = turn.final_query.result
     if shown["truncated"]:
         return False, "the result is truncated"
@@ -34,7 +34,10 @@ def is_correct(question: Question, turn: Turn, database: Database) -> tuple[bool
     for sql in question.sql:
         expected = database.select(sql)["rows"]
         rows = shown["rows"][:1] if question.top_only else shown["rows"]
-        reason = _compare(expected, rows, question.ordered)
+        if question.largest:
+            reason = _compare_largest(expected, rows)
+        else:
+            reason = _compare(expected, rows, question.ordered)
         if not reason and len(expected) == 1:
             reason = _missing_in_text(expected[0], turn.answer)
         if not reason:
@@ -56,6 +59,26 @@ def _compare(expected: list[list], shown: list[list], ordered: bool) -> str:
         if match is None:
             return f"no row with {row}"
         left.remove(match)
+    return ""
+
+
+def _compare_largest(ranking: list[list], shown: list[list]) -> str:
+    """The shown rows, however many, must be the largest rows of the ranking.
+
+    The last value of a ranking row is its measure. Rows that tie for the last place are
+    interchangeable, and the order on the screen does not matter.
+    """
+    if not 2 <= len(shown) <= len(ranking):
+        return f"{len(shown)} rows, expected 2 to {len(ranking)}"
+    smallest = ranking[len(shown) - 1][-1]
+    allowed = [row for row in ranking if row[-1] >= smallest]
+    for row in shown:
+        match = next((other for other in allowed if _row_matches(other, row)), None)
+        if match is None:
+            return f"{row} is not one of the {len(shown)} largest"
+        allowed.remove(match)
+    if any(row[-1] > smallest for row in allowed):
+        return "a larger row is missing"
     return ""
 
 

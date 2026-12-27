@@ -7,6 +7,8 @@ sql:       reference queries. More than one = every listed reading of the questi
 ordered:   the row order matters (rankings)
 assumption: the reply must state how an ambiguous term was read
 top_only:   only the first row counts; showing the full ranking is also correct
+largest:    any number of rows (2 or more) is correct, if they are the largest ones in the
+           reference. For questions that do not say how many rows to show
 says:      text of which at least one item must appear in the reply
 """
 
@@ -31,7 +33,24 @@ class Question:
     ordered: bool = False
     assumption: bool = False
     top_only: bool = False
+    largest: bool = False
     says: tuple[str, ...] = ()
+
+
+def _biggest_customers(measure: str, period: str = "1 = 1") -> str:
+    """Rank customers by one measure. The last column is the measure, largest first."""
+    return (
+        f"SELECT c.CompanyName, {measure} FROM {JOIN} JOIN Customers c ON c.CustomerID = o.CustomerID "
+        f"WHERE {period} GROUP BY c.CustomerID ORDER BY 2 DESC LIMIT 50"
+    )
+
+
+# "Big customer" can mean revenue, orders or units, in all years or in the last year.
+BIG_CUSTOMERS = tuple(
+    _biggest_customers(measure, period)
+    for measure in (LINE, "COUNT(DISTINCT o.OrderID)", "SUM(d.Quantity)")
+    for period in ("1 = 1", Y2023)
+)
 
 
 def _q(id_: str, kind: str, text: str, *sql: str, **rules) -> Question:
@@ -98,8 +117,8 @@ QUESTIONS = [
     _q("E10", "edge", "איזה אחוז מההזמנות שנשלחו יצאו אחרי התאריך הנדרש (RequiredDate)?",
        "SELECT 100.0 * SUM(ShippedDate > RequiredDate) / COUNT(*) FROM Orders WHERE ShippedDate IS NOT NULL",
        "SELECT 100.0 * SUM(date(ShippedDate) > date(RequiredDate)) / COUNT(*) FROM Orders WHERE ShippedDate IS NOT NULL"),
-    _q("E11", "edge", "תראה לי את הלקוחות הגדולים",
-       statuses=("CLARIFY", "ANSWER"), assumption=True),
+    _q("E11", "edge", "תראה לי את הלקוחות הגדולים", *BIG_CUSTOMERS,
+       statuses=("CLARIFY", "ANSWER"), assumption=True, largest=True),
     _q("E12", "edge", "למי מדווח Robert King?",
        "SELECT m.LastName FROM Employees e JOIN Employees m ON m.EmployeeID = e.ReportsTo WHERE e.LastName = 'King'",
        says=("Buchanan", "ביוקנן", "בוכנן", "ביוכנן")),
