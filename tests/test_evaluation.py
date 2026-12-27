@@ -1,6 +1,7 @@
 """The grader accepts right answers and rejects wrong ones. No real model is involved."""
 
 import dataclasses
+import functools
 import json
 
 import pytest
@@ -8,7 +9,7 @@ import pytest
 from erp_agent.agent import run_agent
 from erp_agent.llm import ProviderError
 from evaluation import run as run_module
-from evaluation.grading import failure_type, is_correct
+from evaluation.grading import _compare_largest, failure_type, is_correct
 from evaluation.questions import QUESTIONS
 from evaluation.stats import compare, days_needed, summarize, wilson
 from tests.scripted import ScriptedModel, call, say, solve
@@ -55,6 +56,60 @@ def test_extra_missing_and_reordered_rows_fail(database):
         f"SELECT * FROM ({top.sql[0]}) ORDER BY 2",
     ):
         assert not is_correct(top, answer_with(database, top, sql), database)[0]
+
+
+def test_every_question_that_accepts_an_answer_has_a_reference():
+    assert [q.id for q in QUESTIONS if "ANSWER" in q.statuses and not q.sql] == []
+
+
+def test_big_customers_can_be_any_number_of_the_largest(database, monkeypatch):
+    # Each reference takes about half a second and is needed many times here.
+    monkeypatch.setattr(database, "select", functools.cache(database.select))
+    question = BY_ID["E11"]
+    note = "הנחה: לקוח גדול לפי המדד בשאילתה."
+    for sql in question.sql:
+        for count in (2, 5, 10, 50):
+            shorter = sql.replace("LIMIT 50", f"LIMIT {count}")
+            turn = answer_with(database, question, shorter, note)
+            assert is_correct(question, turn, database) == (True, "")
+        backwards = f"SELECT * FROM ({sql.replace('LIMIT 50', 'LIMIT 10')}) ORDER BY 2"
+        assert is_correct(question, answer_with(database, question, backwards, note), database)[0]
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ("LIMIT 50", "LIMIT 5 OFFSET 1"),  # the largest customer is missing
+        ("DESC LIMIT 50", "LIMIT 5"),  # the smallest customers
+        ("LIMIT 50", "LIMIT 1"),  # one customer, but the question asks for several
+        ("(1 - d.Discount)", "1.17"),  # wrong amounts
+        ("GROUP BY c.CustomerID", "GROUP BY c.Country"),  # not customers
+        ("SELECT c.CompanyName,", "SELECT c.CustomerID || '?',"),  # no names
+    ],
+)
+def test_wrong_big_customers_fail(database, old, new):
+    question = BY_ID["E11"]
+    assert old in question.sql[0]
+    sql = question.sql[0].replace(old, new)
+    if "LIMIT 50" in sql:
+        sql = sql.replace("LIMIT 50", "LIMIT 5")
+    turn = answer_with(database, question, sql, "הנחה: לפי הכנסות.")
+    assert not is_correct(question, turn, database)[0]
+
+
+def test_big_customers_may_be_answered_with_a_question(database):
+    question = BY_ID["E11"]
+    model = ScriptedModel([say("[[CLARIFY]] גדולים לפי הכנסות או לפי מספר הזמנות?")])
+    turn = run_agent(question.text, model, database)
+    assert is_correct(question, turn, database) == (True, "")
+
+
+def test_ties_for_the_last_place_are_interchangeable():
+    ranking = [["a", 9], ["b", 5], ["c", 5], ["d", 1]]
+    assert _compare_largest(ranking, [["a", 9], ["b", 5]]) == ""
+    assert _compare_largest(ranking, [["c", 5], ["a", 9]]) == ""
+    assert _compare_largest(ranking, [["b", 5], ["c", 5]]) != ""
+    assert _compare_largest(ranking, [["a", 9], ["a", 9]]) != ""
 
 
 def test_merging_two_customers_with_one_name_fails(database):
