@@ -7,7 +7,15 @@ import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 from erp_agent import config
-from erp_agent.ui import EXAMPLES, bar_chart, safe_markdown, to_csv, to_frame
+from erp_agent.ui import (
+    EXAMPLES,
+    add_commas,
+    bar_chart,
+    number_formats,
+    safe_markdown,
+    to_csv,
+    to_frame,
+)
 from tests import fake_provider
 
 
@@ -43,7 +51,7 @@ def test_first_screen(app):
 def test_example_button_gives_summary_table_sql_steps_and_csv(app):
     next(b for b in app.button if b.label == EXAMPLES[0]).click().run()
     assert not app.exception
-    assert "United Package עם 5486" in page_text(app)
+    assert "United Package עם 5,486" in page_text(app)
     assert app.dataframe[0].value.iloc[0].tolist() == ["United Package", 5486]
     labels = [expander.label for expander in app.expander]
     assert "SQL שהורץ" in labels and "הצעדים של הסוכן (4)" in labels
@@ -72,6 +80,14 @@ def test_question_appears_once_after_the_answer(app):
         app.chat_input[0].set_value("מה הרווח?").run()
         assert page_text(app).count("מה הרווח?") == count
         assert len(app.chat_message) == 2 * count
+
+
+def test_amounts_have_commas_in_the_sentence_and_the_table(app):
+    app.chat_input[0].set_value("מה היו ההכנסות ב-2022?").run()
+    assert not app.exception and not app.warning
+    assert "ההכנסות בשנת 2022 היו 39,742,066.18." in page_text(app)
+    assert "%,.2f" in app.dataframe[0].proto.columns
+    assert app.dataframe[0].value.iloc[0, 0] == 39742066.18
 
 
 def test_no_data_shows_no_table(app):
@@ -121,3 +137,32 @@ def test_chart_only_for_simple_results():
     assert bar_chart({**good, "rows": [["a", 5]]}) is None
     assert bar_chart({**good, "columns": ["שם", "CustomerID"]}) is None
     assert list(to_frame({**good, "columns": ["x", "x"]}).columns) == ["x", "x (2)"]
+
+
+ORDERS = {
+    "columns": ["מספר הזמנה", "שנה", "לקוח", "מספר הזמנות", "הכנסות שנה קודמת", "OrderID"],
+    "rows": [[10248, 2022, "Val2", 12345, 1234567.5, 11077], [10249, 2023, "IT", 7, None, 11078]],
+    "row_count": 2,
+    "truncated": False,
+}
+
+
+def test_only_amounts_and_counts_get_a_format_with_commas():
+    assert number_formats(ORDERS) == {"מספר הזמנות": "%,.0f", "הכנסות שנה קודמת": "%,.1f"}
+
+
+@pytest.mark.parametrize(
+    ("text", "shown"),
+    [
+        ("הכנסות: 1234567.5", "הכנסות: 1,234,567.5"),
+        ("סכום של -1234.56", "סכום של -1,234.56"),
+        ("היו 12345 הזמנות ב-2022", "היו 12,345 הזמנות ב-2022"),
+        ("כ-1234568 בערך", "כ-1,234,568 בערך"),  # rounded by the model
+        ("הזמנה 10248", "הזמנה 10248"),  # an ID
+        ("הזמנה 99999", "הזמנה 99999"),  # not a known amount
+        ("מ-2023-07-01 עד 30.09.2023", "מ-2023-07-01 עד 30.09.2023"),
+        ("1,234,567.5 ועוד 7", "1,234,567.5 ועוד 7"),
+    ],
+)
+def test_commas_in_a_sentence(text, shown):
+    assert add_commas(text, [ORDERS]) == shown
