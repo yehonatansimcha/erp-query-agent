@@ -34,7 +34,7 @@ def summarize(records: list[dict]) -> dict:
         "correct": correct,
         "runs": runs,
         "rate": round(correct / runs, 3) if runs else None,
-        "wilson": [round(low, 3), round(high, 3)],
+        "wilson": [round(low, 4), round(high, 4)],
         "by_kind": by_kind,
         "failures": failures,
         "requests_per_run": round(sum(r["requests"] for r in records) / runs, 2) if runs else 0,

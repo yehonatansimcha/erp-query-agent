@@ -1,0 +1,62 @@
+{
+  "gemini-flash-lite": {
+    "correct": 36,
+    "runs": 38,
+    "rate": 0.947,
+    "wilson": [
+      0.8271,
+      0.9854
+    ],
+    "by_kind": {
+      "regular": {
+        "correct": 16,
+        "runs": 16
+      },
+      "edge": {
+        "correct": 10,
+        "runs": 12
+      },
+      "no_answer": {
+        "correct": 10,
+        "runs": 10
+      }
+    },
+    "failures": {
+      "wrong_argument": 2
+    },
+    "requests_per_run": 4.24,
+    "tokens_per_run": 5462,
+    "days_needed": 1,
+    "complete": true
+  },
+  "groq-gpt-oss-120b": {
+    "correct": 35,
+    "runs": 38,
+    "rate": 0.921,
+    "wilson": [
+      0.792,
+      0.9728
+    ],
+    "by_kind": {
+      "regular": {
+        "correct": 16,
+        "runs": 16
+      },
+      "edge": {
+        "correct": 9,
+        "runs": 12
+      },
+      "no_answer": {
+        "correct": 10,
+        "runs": 10
+      }
+    },
+    "failures": {
+      "wrong_argument": 3
+    },
+    "requests_per_run": 7.82,
+    "tokens_per_run": 6641,
+    "days_needed": 3,
+    "complete": true
+  }
+}
