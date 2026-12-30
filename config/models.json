@@ -1,6 +1,6 @@
 {
-  "_note": "PROVISIONAL candidates, not a final choice. No model was run yet. Limits are the free tier; see checked_on and source_url. tokens_per_day/minute: null = not known.",
-  "default": "groq-gpt-oss-120b",
+  "_note": "Both models were evaluated on the same 38 questions. Gemini was chosen as the default. Limits are the free tier; see checked_on and source_url. tokens_per_day/minute: null = not known.",
+  "default": "gemini-flash-lite",
   "providers": {
     "groq": {
       "base_url": "https://api.groq.com/openai/v1",
