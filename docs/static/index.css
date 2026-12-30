@@ -1,0 +1,46 @@
+/* Adapted from the Nerfies page template, CC BY-SA 4.0: https://github.com/nerfies/nerfies.github.io */
+html { background: #fff; color-scheme: light; }
+body { font-family: "Segoe UI", "Noto Sans Hebrew", Arial, sans-serif; color: #2b2b2b; line-height: 1.65; }
+.section { padding: 2rem 1.25rem; }
+.hero-body { padding: 3.5rem 1.25rem 1.5rem; }
+.title.is-3 { margin-bottom: 1rem; }
+.content { max-width: 68ch; font-size: 1.05rem; }
+
+.lead { font-size: 1.25rem; }
+.publication-authors { margin-top: .75rem; font-size: 1.1rem; }
+.publication-links { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; margin: 1.5rem 0 1rem; }
+.note { font-size: .95rem; color: #5a5a5a; }
+
+.video { aspect-ratio: 16 / 9; display: grid; place-items: center; background: #f3f4f6; border-radius: 10px; overflow: hidden; color: #5a5a5a; }
+.video iframe { width: 100%; height: 100%; border: 0; }
+
+figure { margin: 1.5rem 0; }
+figure img { display: block; width: 100%; max-width: 760px; height: auto; margin: 0 auto; border: 1px solid #e2e4e8; border-radius: 10px; }
+figcaption { margin-top: .75rem; font-size: .95rem; color: #5a5a5a; text-align: center; }
+
+/* Success rate with the Wilson interval. The axis runs from 0.7 to 1.0. */
+.chart .row { display: grid; grid-template-columns: 14rem 1fr; gap: 1.5rem; align-items: center; padding: .4rem 1.25rem; }
+.chart .name strong, .chart .name span { display: block; text-align: right; }
+.chart .name span { font-size: .95rem; color: #5a5a5a; }
+.track { position: relative; direction: ltr; height: 52px; color: #6b7280;
+  background: repeating-linear-gradient(to right, #e2e4e8 0 1px, transparent 1px calc((100% - 1px) / 3)); }
+.track.chosen { color: #1f6feb; }
+.range { position: absolute; top: 50%; height: 3px; margin-top: -1.5px; background: currentColor; }
+.range::before, .range::after { content: ""; position: absolute; top: -6px; width: 3px; height: 15px; background: currentColor; }
+.range::before { left: 0; }
+.range::after { right: 0; }
+.dot { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: currentColor; }
+.ticks { position: relative; direction: ltr; height: 1.5rem; font-size: .9rem; color: #5a5a5a; }
+.ticks span { position: absolute; transform: translateX(-50%); }
+
+.table-wrap { overflow-x: auto; }
+.table td, .table th { text-align: right; }
+.table tbody th { font-weight: 400; }
+
+.footer { padding: 2rem 1.25rem; font-size: .95rem; }
+
+@media (max-width: 640px) {
+  .chart .row { grid-template-columns: 1fr; gap: .25rem; }
+  .chart .axis .name { display: none; }
+  .title.is-1 { font-size: 2.2rem; }
+}
