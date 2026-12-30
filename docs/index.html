@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="סוכן שעונה בעברית על שאלות עסקיות מתוך מסד נתונים של ERP.">
+  <title>שאלות למערכת ה-ERP</title>
+  <!-- Built from the Nerfies page template (CC BY-SA 4.0). Credit is in the footer. -->
+  <link rel="stylesheet" href="./static/bulma.min.css">
+  <link rel="stylesheet" href="./static/index.css">
+</head>
+<body>
+
+<section class="hero">
+  <div class="hero-body">
+    <div class="container is-max-desktop has-text-centered">
+      <h1 class="title is-1 publication-title">שאלות למערכת ה-ERP</h1>
+      <p class="lead">שואלים בעברית, מקבלים תשובה מהמסד, ורואים את השאילתה שהורצה.</p>
+      <p class="publication-authors">תומר מאירוביץ · יהונתן שמחה</p>
+
+      <div class="publication-links">
+        <a class="button is-dark is-rounded" href="https://erp-query-agent.streamlit.app/">לאפליקציה</a>
+        <a class="button is-dark is-rounded" href="https://github.com/yehonatansimcha/erp-query-agent">הקוד ב-GitHub</a>
+        <!-- REPORT LINK: add report.pdf to this folder, then replace the span with:
+             <a class="button is-dark is-rounded" href="./report.pdf">הדוח (PDF)</a> -->
+        <span class="button is-rounded is-static">הדוח: בקרוב</span>
+      </div>
+      <p class="note">האפליקציה רצה על שירות חינמי ונרדמת כשלא משתמשים בה. אם מופיע מסך Zzzz, לוחצים על הכפתור הכחול ומחכים. הטעינה הראשונה יכולה לקחת עשרות שניות.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container is-max-desktop">
+    <h2 class="title is-3">סרטון הדמו</h2>
+    <!-- VIDEO: replace the inner <p> with:
+         <iframe src="https://www.youtube.com/embed/VIDEO_ID" title="סרטון הדמו" allowfullscreen></iframe> -->
+    <div class="video"><p>הסרטון יתווסף כאן</p></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container is-max-desktop">
+    <h2 class="title is-3">מה הכלי עושה</h2>
+    <div class="content">
+      <p>במערכת ERP יש תשובות להרבה שאלות של מנהלים, אבל כדי להוציא אותן צריך לדעת SQL. בנינו סוכן ששואלים אותו בעברית רגילה. הוא בודק אילו טבלאות יש במסד, כותב שאילתה, מריץ אותה ומחזיר משפט סיכום וטבלה.</p>
+      <p>הסוכן יכול רק לקרוא מהמסד. אם המידע לא נמצא בו, הוא אומר מה חסר ולא ממציא מספר.</p>
+    </div>
+    <figure>
+      <img src="./static/app-answer.png" width="820" height="656"
+           alt="צילום מהאפליקציה: שאלה על חמשת הלקוחות עם הכי הרבה הכנסות בשנת 2022, משפט סיכום וטבלה עם חמישה לקוחות.">
+      <figcaption>תשובה אמיתית מהאפליקציה. מתחת לטבלה אפשר לפתוח את השאילתה ואת הצעדים של הסוכן.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container is-max-desktop">
+    <h2 class="title is-3">השוואה בין המודלים</h2>
+    <div class="content">
+      <p>נתנו לשני מודלים את אותן 38 שאלות, עם אותן הוראות ואותם כלים.</p>
+    </div>
+
+    <figure class="chart" role="img"
+            aria-label="שיעור הצלחה עם רווח וילסון 95%. Gemini 3.5 Flash-Lite: 36 מתוך 38, בין 0.83 ל-0.99. GPT-OSS 120B: 35 מתוך 38, בין 0.79 ל-0.97.">
+      <div class="row">
+        <div class="name"><strong dir="ltr">Gemini 3.5 Flash-Lite</strong><span><bdi>36/38</bdi> · <bdi>[0.83, 0.99]</bdi></span></div>
+        <div class="track chosen"><i class="range" style="left:42.4%;width:52.7%"></i><i class="dot" style="left:82.5%"></i></div>
+      </div>
+      <div class="row">
+        <div class="name"><strong dir="ltr">GPT-OSS 120B</strong><span><bdi>35/38</bdi> · <bdi>[0.79, 0.97]</bdi></span></div>
+        <div class="track"><i class="range" style="left:30.7%;width:60.2%"></i><i class="dot" style="left:73.7%"></i></div>
+      </div>
+      <div class="row axis">
+        <div class="name"></div>
+        <div class="ticks"><span style="left:0">0.7</span><span style="left:33.33%">0.8</span><span style="left:66.67%">0.9</span><span style="left:100%">1.0</span></div>
+      </div>
+      <figcaption>הנקודה היא שיעור ההצלחה, והקו הוא רווח וילסון 95%. הציר מתחיל ב-0.7.</figcaption>
+    </figure>
+
+    <div class="content">
+      <p><strong>בחרנו ב-Gemini 3.5 Flash-Lite.</strong> הרווחים חופפים, ולכן לפי 38 שאלות אי אפשר לדעת איזה מודל מדויק יותר. מה שהכריע הוא המהירות ומספר הבקשות.</p>
+    </div>
+
+    <div class="table-wrap">
+      <table class="table is-fullwidth">
+        <thead><tr><th></th><th><bdi>Gemini 3.5 Flash-Lite</bdi></th><th><bdi>GPT-OSS 120B</bdi></th></tr></thead>
+        <tbody>
+          <tr><th>שאלות רגילות</th><td>16/16</td><td>16/16</td></tr>
+          <tr><th>מקרי קצה</th><td>10/12</td><td>9/12</td></tr>
+          <tr><th>שאלות בלי תשובה במסד</th><td>10/10</td><td>10/10</td></tr>
+          <tr><th>זמן חציוני לשאלה</th><td>13.6 שניות</td><td>19.9 שניות</td></tr>
+          <tr><th>בקשות למודל, ממוצע לשאלה</th><td>4.24</td><td>7.82</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container is-max-desktop">
+    <h2 class="title is-3">מה למדנו מהעבודה עם AI</h2>
+    <div class="content">
+      <p><strong>גם את הבדיקות צריך לבדוק.</strong> כתבנו את הקוד בעזרת Claude. בקוד ההערכה הוא השאיר שאלה אחת בלי תשובה נכונה להשוות אליה. תפסנו את זה כשעברנו על השינוי, לפני שהרצנו את המודלים.</p>
+      <p><strong>מספר נכון עם שם לא נכון הוא טעות.</strong> שאלנו על הרווח, והסוכן הציג הכנסות וקרא להן רווח. במסד אין נתוני עלות, ולכן הוספנו כלל: אם חסר נתון, אומרים מה חסר.</p>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="container is-max-desktop has-text-centered">
+    <p>העמוד בנוי מהתבנית של <a href="https://nerfies.github.io">Nerfies</a>, עם שינויים שלנו (<a href="https://github.com/nerfies/nerfies.github.io">קוד התבנית</a>).</p>
+    <p>העמוד מופץ ברישיון <a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
+  </div>
+</footer>
+
+</body>
+</html>
