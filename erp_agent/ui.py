@@ -1,6 +1,7 @@
 """Pure helpers for the app: texts, safe rendering, CSV and the optional chart."""
 
 import csv
+import html
 import io
 import re
 
@@ -17,6 +18,9 @@ EXAMPLES = [
     "מה שולי הרווח לכל מוצר?",
 ]
 
+# One icon for each question in EXAMPLES, in the same order.
+EXAMPLE_ICONS = ["local_shipping", "category", "groups", "calendar_month", "percent"]
+
 TABLE_LABELS = {
     "Categories": "קטגוריות מוצרים",
     "CustomerCustomerDemo": "שיוך לקוחות לסוגים (ריקה)",
@@ -31,6 +35,13 @@ TABLE_LABELS = {
     "Shippers": "משלחים",
     "Suppliers": "ספקים",
     "Territories": "טריטוריות",
+}
+
+# Shown above a reply that is not a regular answer: text, icon, color.
+STATUS_BADGES = {
+    "NO_DATA": ("המידע לא נמצא במסד", ":material/search_off:", "orange"),
+    "CLARIFY": ("צריך הבהרה", ":material/help:", "blue"),
+    "REFUSED": ("הבקשה נדחתה", ":material/block:", "red"),
 }
 
 TOOL_LABELS = {
@@ -72,6 +83,85 @@ button [data-testid="stMarkdownContainer"] { text-align: center; }
 }
 </style>
 """
+
+# Colors and fonts are in .streamlit/config.toml. This is only what the theme cannot set.
+STYLE_CSS = """
+<style>
+[data-testid="stMainBlockContainer"] { max-width: 860px; padding-top: 3.5rem; }
+[data-testid="stBottomBlockContainer"] { max-width: 860px; }
+
+/* Opening banner */
+.hero { background: #2b3fd1; color: #fff; border-radius: 1.25rem; padding: 2.25rem 2rem;
+  margin-bottom: 2rem; }
+.hero .title { font-size: clamp(1.8rem, 5vw, 2.6rem); font-weight: 700; line-height: 1.15; }
+.hero .lead { font-size: 1.1rem; margin: .75rem 0 1.25rem; max-width: 34rem; }
+.hero .facts { display: flex; flex-wrap: wrap; gap: .5rem; }
+.hero .facts span { background: #1c2a94; border-radius: 99px; padding: .3rem .9rem; }
+.hero .facts span:first-child { background: #ffd23f; color: #15193a; font-weight: 500; }
+.topline { font-weight: 600; font-size: 1.15rem; padding-bottom: .75rem;
+  margin-bottom: 1.25rem; border-bottom: 1px solid #d9dcf3; }
+
+/* Example questions as cards */
+[class*="st-key-example-"] button { min-height: 4.5rem; justify-content: flex-start;
+  padding: .9rem 1.1rem; background: #f2f3fd; border-color: transparent; }
+[class*="st-key-example-"] button:hover { border-color: #2b3fd1; background: #fff; }
+[class*="st-key-example-"] button > div { justify-content: flex-start; gap: .75rem; }
+[class*="st-key-example-"] button [data-testid="stMarkdownContainer"] { text-align: right; }
+[class*="st-key-example-"] button [data-testid="stMarkdownContainer"] * {
+  white-space: normal; }
+[class*="st-key-example-"] button [data-testid="stIconMaterial"] {
+  color: #2b3fd1; font-size: 1.6rem; }
+
+/* The question is a filled bubble, the reply is a plain card */
+[data-testid="stChatMessage"] { padding: 1.1rem 1.25rem; border-radius: 1rem; }
+[data-testid="stChatMessage"]:has([aria-label="Chat message from user"]) {
+  background: #e6e9fc; font-weight: 500; }
+[data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) {
+  background: #fff; border: 1px solid #d9dcf3; }
+
+/* Sidebar */
+[data-testid="stSidebarContent"] [data-testid="stBaseButton-primary"],
+[data-testid="stSidebarContent"] [data-testid="stBaseButton-primary"] * {
+  color: #15193a; font-weight: 600; }
+[data-testid="stSidebarContent"] [data-testid="stSelectbox"] * { font-size: .8rem; }
+.tables { list-style: none; margin: 0; padding: 0; }
+ul.tables, .tables li { text-align: right !important; }
+.tables li { margin: 0; padding: .5rem 0; border-top: 1px solid #4a58c4; line-height: 1.35; }
+.tables small { display: block; color: #cdd3ff; font-size: .82rem; }
+
+/* Phones: Streamlit opens a chat page scrolled to its end, so the opening screen must fit. */
+@media (max-width: 640px) {
+  [data-testid="stMainBlockContainer"] { padding-top: 4.25rem; padding-bottom: 1rem; }
+  .hero { padding: 1.25rem; margin-bottom: 1.25rem; }
+  .hero .title { font-size: 1.7rem; }
+  .hero .lead { font-size: 1rem; margin: .5rem 0 .75rem; }
+  .hero .facts span { font-size: .85rem; padding: .2rem .65rem; }
+  [class*="st-key-example-"] button { min-height: 3.1rem; padding: .4rem .9rem; }
+  [data-testid="stHorizontalBlock"]:has([class*="st-key-example-"]) { gap: .6rem; }
+  [data-testid="stChatMessage"] { padding: .9rem .75rem; }
+}
+</style>
+"""
+
+HERO_HTML = """
+<div class="hero">
+  <div class="title" role="heading" aria-level="1">שאלות למערכת ה-ERP</div>
+  <div class="lead">שאלו שאלה עסקית בעברית. התשובה מגיעה ממסד הנתונים, עם השאילתה שהורצה.</div>
+  <div class="facts"><span>קריאה בלבד</span><span>טבלה וקובץ CSV</span>
+  <span>ה-SQL והצעדים גלויים</span></div>
+</div>
+"""
+
+TOPLINE_HTML = '<div class="topline" role="heading" aria-level="1">שאלות למערכת ה-ERP</div>'
+
+
+def tables_html(names: list[str]) -> str:
+    """Return the sidebar list of tables, with a Hebrew label and the real name of each."""
+    rows = (
+        f"<li>{html.escape(TABLE_LABELS.get(name, name))}<small>{html.escape(name)}</small></li>"
+        for name in names
+    )
+    return f'<ul class="tables">{"".join(rows)}</ul>'
 
 
 def safe_markdown(text: str) -> str:
@@ -150,6 +240,8 @@ def bar_chart(result: dict) -> alt.Chart | None:
         return None
     text = [c for c in frame if frame[c].map(lambda v: isinstance(v, str)).all()]
     numeric = [c for c in frame if pd.api.types.is_numeric_dtype(frame[c]) and not _is_id(c)]
+    if len(text) > 1:  # a name next to its ID, such as a customer and its code
+        text = [c for c in text if not _is_id(c)]
     if len(text) != 1 or len(numeric) != 1 or frame[text[0]].duplicated().any():
         return None
     data = pd.DataFrame({"name": frame[text[0]], "value": frame[numeric[0]]})
@@ -157,7 +249,7 @@ def bar_chart(result: dict) -> alt.Chart | None:
         return None
     return (
         alt.Chart(data)
-        .mark_bar(color="#257de0", size=16, cornerRadiusEnd=4)
+        .mark_bar(color="#2b3fd1", size=18, cornerRadiusEnd=4)
         .encode(
             x=alt.X("value:Q", title=numeric[0], axis=alt.Axis(tickCount=5, format=",.10~f")),
             y=alt.Y("name:N", title=None, sort=None, axis=alt.Axis(labelLimit=220)),
@@ -166,7 +258,7 @@ def bar_chart(result: dict) -> alt.Chart | None:
                 alt.Tooltip("value:Q", title=numeric[0], format=",.2~f"),
             ],
         )
-        .properties(height=alt.Step(26))
+        .properties(height=alt.Step(30))
     )
 
 
