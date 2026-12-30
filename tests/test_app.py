@@ -13,6 +13,7 @@ from erp_agent.ui import (
     bar_chart,
     number_formats,
     safe_markdown,
+    tables_html,
     to_csv,
     to_frame,
 )
@@ -136,7 +137,18 @@ def test_chart_only_for_simple_results():
     assert bar_chart(RESULT) is None  # negative
     assert bar_chart({**good, "rows": [["a", 5]]}) is None
     assert bar_chart({**good, "columns": ["שם", "CustomerID"]}) is None
+    with_id = {
+        **good,
+        "columns": ["שם", "מזהה לקוח", "סכום"],
+        "rows": [["a", "A1", 5], ["b", "B1", 3]],
+    }
+    assert bar_chart(with_id).to_dict()["encoding"]["x"]["title"] == "סכום"
     assert list(to_frame({**good, "columns": ["x", "x"]}).columns) == ["x", "x (2)"]
+
+
+def test_table_list_shows_names_as_text():
+    shown = tables_html(["Orders", "<b>x</b>"])
+    assert "הזמנות" in shown and "Orders" in shown and "<b>" not in shown
 
 
 ORDERS = {

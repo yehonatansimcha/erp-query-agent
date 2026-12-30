@@ -8,4 +8,19 @@ gatherUsageStats = false
 
 [theme]
 base = "light"
-primaryColor = "#1f6feb"
+font = "Rubik:https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap, sans-serif"
+primaryColor = "#2b3fd1"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f2f3fd"
+textColor = "#15193a"
+borderColor = "#d9dcf3"
+baseRadius = "0.75rem"
+headingFontWeights = [700, 600, 600]
+chartCategoricalColors = ["#2b3fd1"]
+
+[theme.sidebar]
+backgroundColor = "#1c2a94"
+secondaryBackgroundColor = "#2b3aae"
+textColor = "#ffffff"
+borderColor = "#4a58c4"
+primaryColor = "#ffd23f"
