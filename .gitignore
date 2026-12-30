@@ -2,8 +2,6 @@
 .env
 .streamlit/secrets.toml
 
-# The database is re-created by data/download.py
-data/*.db
 data/*.part
 
 .venv/
