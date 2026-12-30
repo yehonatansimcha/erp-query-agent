@@ -6,6 +6,9 @@
   <meta name="description" content="סוכן שעונה בעברית על שאלות עסקיות מתוך מסד נתונים של ERP.">
   <title>שאלות למערכת ה-ERP</title>
   <!-- Built from the Nerfies page template (CC BY-SA 4.0). Credit is in the footer. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="./static/bulma.min.css">
   <link rel="stylesheet" href="./static/index.css">
 </head>
@@ -13,8 +16,9 @@
 
 <section class="hero">
   <div class="hero-body">
-    <div class="container is-max-desktop has-text-centered">
-      <h1 class="title is-1 publication-title">שאלות למערכת ה-ERP</h1>
+    <div class="container is-max-desktop">
+      <div class="intro">
+      <h1 class="title is-1 publication-title">שאלות למערכת <span class="nowrap">ה-ERP</span></h1>
       <p class="lead">שואלים בעברית, מקבלים תשובה מהמסד, ורואים את השאילתה שהורצה.</p>
       <p class="publication-authors">תומר מאירוביץ · יהונתן שמחה</p>
 
@@ -26,6 +30,11 @@
         <span class="button is-rounded is-static">הדוח: בקרוב</span>
       </div>
       <p class="note">האפליקציה רצה על שירות חינמי ונרדמת כשלא משתמשים בה. אם מופיע מסך Zzzz, לוחצים על הכפתור הכחול ומחכים. הטעינה הראשונה יכולה לקחת עשרות שניות.</p>
+      </div>
+      <figure class="shot">
+        <img src="./static/app-answer.png" width="868" height="876"
+             alt="צילום מהאפליקציה: שאלה על חמשת הלקוחות עם הכי הרבה הכנסות בשנת 2022, משפט סיכום, טבלה וגרף עם חמישה לקוחות.">
+      </figure>
     </div>
   </div>
 </section>
@@ -46,11 +55,13 @@
       <p>במערכת ERP יש תשובות להרבה שאלות של מנהלים, אבל כדי להוציא אותן צריך לדעת SQL. בנינו סוכן ששואלים אותו בעברית רגילה. הוא בודק אילו טבלאות יש במסד, כותב שאילתה, מריץ אותה ומחזיר משפט סיכום וטבלה.</p>
       <p>הסוכן יכול רק לקרוא מהמסד. אם המידע לא נמצא בו, הוא אומר מה חסר ולא ממציא מספר.</p>
     </div>
-    <figure>
-      <img src="./static/app-answer.png" width="820" height="656"
-           alt="צילום מהאפליקציה: שאלה על חמשת הלקוחות עם הכי הרבה הכנסות בשנת 2022, משפט סיכום וטבלה עם חמישה לקוחות.">
-      <figcaption>תשובה אמיתית מהאפליקציה. מתחת לטבלה אפשר לפתוח את השאילתה ואת הצעדים של הסוכן.</figcaption>
-    </figure>
+    <ol class="steps">
+      <li><strong>שואלים</strong>שאלה עסקית, בעברית רגילה.</li>
+      <li><strong>בודק</strong>אילו טבלאות ועמודות יש במסד.</li>
+      <li><strong>מריץ</strong>שאילתת SQL, לקריאה בלבד.</li>
+      <li><strong>עונה</strong>משפט סיכום, טבלה והשאילתה.</li>
+    </ol>
+    <p class="note">בתמונה למעלה: תשובה של הסוכן באפליקציה. מתחת לתוצאה אפשר לפתוח את השאילתה ואת הצעדים שלו.</p>
   </div>
 </section>
 

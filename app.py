@@ -12,19 +12,26 @@ from erp_agent.db import Database
 from erp_agent.llm import ChatModel, ProviderError
 from erp_agent.ui import (
     ERRORS,
+    EXAMPLE_ICONS,
     EXAMPLES,
+    HERO_HTML,
     RTL_CSS,
-    TABLE_LABELS,
+    STATUS_BADGES,
+    STYLE_CSS,
     TOOL_LABELS,
+    TOPLINE_HTML,
     add_commas,
     bar_chart,
     number_formats,
     safe_markdown,
+    tables_html,
     to_csv,
     to_frame,
 )
 
 log = logging.getLogger("erp_agent")
+USER_AVATAR = ":material/person:"
+AGENT_AVATAR = ":material/database_search:"
 
 
 @st.cache_resource(show_spinner="מכין את מסד הנתונים. בפעם הראשונה זה לוקח כמה שניות.")
@@ -47,7 +54,7 @@ def show_steps(turn: Turn) -> None:
     """Show which tools ran, with which arguments, and what they returned."""
     if not turn.steps:
         return
-    with st.expander(f"הצעדים של הסוכן ({len(turn.steps)})"):
+    with st.expander(f"הצעדים של הסוכן ({len(turn.steps)})", icon=":material/account_tree:"):
         for number, step in enumerate(turn.steps, start=1):
             failed = " · שגיאה" if "error" in step.result else ""
             st.markdown(f"**{number}. {TOOL_LABELS.get(step.tool, 'כלי לא מוכר')}**{failed}")
@@ -75,25 +82,33 @@ def show_result(turn: Turn, key: str) -> None:
         if chart is not None:
             st.altair_chart(chart, width="stretch")
         st.download_button(
-            "הורדה כ-CSV", to_csv(result), "result.csv", "text/csv", key=f"csv-{key}"
+            "הורדה כ-CSV",
+            to_csv(result),
+            "result.csv",
+            "text/csv",
+            key=f"csv-{key}",
+            icon=":material/download:",
         )
-    with st.expander("SQL שהורץ"):
+    with st.expander("SQL שהורץ", icon=":material/code:"):
         st.code(query.arguments["sql"], language="sql", wrap_lines=True)
 
 
 def show_question(question: str) -> None:
     """Show what the user asked."""
-    with st.chat_message("user"):
+    with st.chat_message("user", avatar=USER_AVATAR):
         st.markdown(safe_markdown(question))
 
 
 def show_turn(turn: Turn, error: str | None, key: str) -> None:
     """Show one question and its answer or error."""
     show_question(turn.question)
-    with st.chat_message("assistant"):
+    with st.chat_message("assistant", avatar=AGENT_AVATAR):
         if error:
             st.error(ERRORS[error])
         else:
+            if turn.status in STATUS_BADGES:
+                text, icon, color = STATUS_BADGES[turn.status]
+                st.badge(text, icon=icon, color=color)
             results = [s.result for s in turn.steps if "rows" in s.result]
             st.markdown(safe_markdown(add_commas(turn.answer, results)))
             if turn.ungrounded:
@@ -129,34 +144,39 @@ def answer(question: str, model_id: str) -> tuple[Turn, str | None]:
 
 
 st.set_page_config(page_title="שאלות למערכת ה-ERP", page_icon="📊", layout="centered")
-st.markdown(RTL_CSS, unsafe_allow_html=True)
+st.markdown(RTL_CSS + STYLE_CSS, unsafe_allow_html=True)
 copy_secrets_to_env()
 models = load_models()
 st.session_state.setdefault("turns", [])
 
 with st.sidebar:
-    if st.button("שיחה חדשה", type="primary", width="stretch"):
+    if st.button("שיחה חדשה", type="primary", icon=":material/add:", width="stretch"):
         st.session_state.turns = []
     chosen = st.selectbox("מודל", list(models), format_func=lambda key: models[key].label)
     st.subheader("הטבלאות במסד")
     try:
-        for table in get_database().table_names():
-            st.markdown(f"**{TABLE_LABELS.get(table, table)}**  \n`{table}`")
+        st.markdown(tables_html(get_database().table_names()), unsafe_allow_html=True)
     except Exception:
         log.exception("Database is not available")
         st.error("מסד הנתונים לא זמין כרגע. רעננו את העמוד בעוד רגע.")
         st.stop()
 
-st.title("שאלות למערכת ה-ERP")
-st.markdown("שאלו שאלה עסקית בעברית. התשובה מגיעה ממסד הנתונים, עם השאילתה שהורצה.")
-
 question = st.chat_input("לדוגמה: כמה הזמנות היו בשנת 2022?", max_chars=MAX_QUESTION_CHARS)
-examples = st.empty()
-if not st.session_state.turns:
-    with examples.container():
-        st.caption("שאלות לדוגמה")
-        for index, example in enumerate(EXAMPLES):
-            if st.button(example, key=f"example-{index}", width="stretch") and not question:
+opening = st.empty()
+if st.session_state.turns:
+    st.markdown(TOPLINE_HTML, unsafe_allow_html=True)
+else:
+    with opening.container():
+        st.markdown(HERO_HTML, unsafe_allow_html=True)
+        st.markdown("**אפשר להתחיל מאחת השאלות האלה**")
+        rows = [st.columns(2), st.columns(2), st.columns(1)]
+        places = [place for row in rows for place in row]
+        cards = zip(places, EXAMPLES, EXAMPLE_ICONS, strict=True)
+        for index, (place, example, icon) in enumerate(cards):
+            clicked = place.button(
+                example, key=f"example-{index}", icon=f":material/{icon}:", width="stretch"
+            )
+            if clicked and not question:
                 question = example
 
 for index, (past_turn, past_error) in enumerate(st.session_state.turns):
@@ -164,9 +184,10 @@ for index, (past_turn, past_error) in enumerate(st.session_state.turns):
 
 if question and question.strip():
     question = question.strip()
-    examples.empty()  # the examples are only for an empty conversation
+    if not st.session_state.turns:  # the opening screen is only for an empty conversation
+        opening.markdown(TOPLINE_HTML, unsafe_allow_html=True)
     show_question(question)  # before the agent starts, so the user sees what is being answered
-    with st.chat_message("assistant"):
+    with st.chat_message("assistant", avatar=AGENT_AVATAR):
         finished = answer(question, chosen)
     st.session_state.turns.append(finished)
     st.rerun()
